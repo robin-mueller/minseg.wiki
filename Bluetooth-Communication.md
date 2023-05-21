@@ -1,0 +1,2 @@
+- Communication protocol
+- Baud rate considerations
