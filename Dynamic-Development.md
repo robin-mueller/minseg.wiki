@@ -1,0 +1,2 @@
+- Modular communication and visualization
+- Integration of mathematic calculations (Matlab)
