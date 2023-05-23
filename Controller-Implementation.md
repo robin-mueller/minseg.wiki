@@ -1,1 +1,2 @@
-- Arduino code
+- control code
+- asynchronous communication 
