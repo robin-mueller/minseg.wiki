@@ -20,9 +20,15 @@ Packet Send Duration (s) = Packet Size (Bytes) * Actual Byte Duration (Bytes/s)
 
 The actual byte duration is determined by the serial baud rate and considers also the start, end and parity bits of a serial message. It defines the time it takes to effectively send a single byte of data. A table with the most common baud rates and the corresponding actual byte durations can be found [here](https://lucidar.me/en/serialib/most-used-baud-rates-table/).
 
-So based on the maximum packet size one can determine a suited baud rate. If the baud rate is low, data will be transmitted at a slower speed than with a higher baud rate, ultimately limiting the receive rate on the other side of the connection. -- Hint to problems with asynchronous communication
+So based on the maximum packet size one can determine a suited baud rate. If the baud rate is low, data will be transmitted at a slower speed than with a higher baud rate, ultimately limiting the receive rate on the other side of the connection. This project utilizes an [asynchronous approach](https://github.com/robin-mueller/minseg/wiki/Controller-Implementation/#asynchronous-communication) to transmit and receive data via the Serial API. In this case, the publish frequency of data packets must be chosen consistently. That is, if the publish frequency is too high, the transmit buffer is subject to overflow. Additionally, the receive buffer will overflow if it is not read quickly enough due to long program cycle times, thus data will be lost.
 
 ## Changing the Baud Rate
+The Bluetooth technology usually operates at a data rate of 1 to 3 Mbps (megabits per second). The HC-06 module takes care of handling the communication and provides a serial interface. The data rate of that interface, which is slower than the fundamental Bluetooth data rate, is configurable. [This sketch](https://github.com/robin-mueller/minseg/blob/master/tools/hc06_baudrate_cfg/hc06_baudrate_cfg.ino) provides the functionality to change the baud rate of the HC-06's serial interface. In this sketch you have to specify the baud rate currently used by the HC-06 module `CURRENT_BAUD_RATE ` and the baud rate you want to change the serial interface to `baud_cfg ` like in the example below.
+```cpp
+const unsigned long long CURRENT_BAUD_RATE = 9600;
+const HC06_BAUD_RATE_CFG baud_cfg = HC06_BAUD_RATE_CFG::B_115200;
+```
+If those two variables are defined accordingly, just upload the code to the Arduino (remember that it is necessary to remove the Bluetooth module from the MinSeg header first), put the HC-06 module back in place and press the reset button to restart the execution of the code. You can observe the status of the baud rate configuration sketch in the console if you leave the cable connected to the PC.
 
 ## Recovering the HC-06 module
 
