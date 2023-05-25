@@ -28,8 +28,13 @@ The Bluetooth technology usually operates at a data rate of 1 to 3 Mbps (megabit
 const unsigned long long CURRENT_BAUD_RATE = 9600;
 const HC06_BAUD_RATE_CFG baud_cfg = HC06_BAUD_RATE_CFG::B_115200;
 ```
-If those two variables are defined accordingly, just upload the code to the Arduino (remember that it is necessary to remove the Bluetooth module from the MinSeg header first), put the HC-06 module back in place and press the reset button to restart the execution of the code. You can observe the status of the baud rate configuration sketch in the console if you leave the cable connected to the PC.
+When those two variables are defined accordingly, just upload the code to the Arduino (remember that it is necessary to remove the Bluetooth module from the MinSeg header first), put the HC-06 module back in place and press the reset button to restart the execution of the code. You can observe the status of the baud rate configuration sketch in the console if you leave the cable connected to the PC.
+
+**Warning:** If you change the baud rate to higher than 115200, the Arduino won't be able to communicate with the HC-06 module anymore!
+
+One might as well only test the communication with the HC-06 given the specified baud rate by setting the flag `ONLY_TEST_COMMUNICATION`. When doing so, running the HC-06 configuration sketch will ignore the variable `baud_cfg` and it is not tried to change the baud rate.
 
 ## Recovering the HC-06 module
+The Arduino is not capable of communicating at higher baud rates than 115200 via serial port. If the HC-06 module's serial interface has been configured to a higher baud rate, resetting that setting requires a different approach. [This sketch](https://github.com/robin-mueller/minseg/blob/master/tools/hc06_baudrate_reset/hc06_baudrate_reset.ino) was created using [this](https://tools.krum.com.ar/save_your_hc-06) website. An according guide of how to recover the HC-06 module can be found [here](https://www.instructables.com/id/Recover-Misconfigured-HC-06-Bluetooth-Module). Using the in the article suggested approach sends the reset command using assembly language instead of the Serial API. However, that requires one to know at which baud rate the HC-06 is currently communicating. If that is unknown, one has to iterate and try every baud rate setting and test for a successful reset afterwards. 
 
 # Communication Protocol
