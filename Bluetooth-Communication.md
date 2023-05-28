@@ -16,7 +16,9 @@ The communication rate is limited by the following two factors:
 
 The time it takes to send a single packet of data can be calculated by the following equation:
 
-Packet Send Duration (s) = Packet Size (Bytes) * Actual Byte Duration (Bytes/s)
+```math
+PacketSendDuration (s) = PacketSize (Bytes) * ActualByteDuration (Bytes/s)
+```
 
 The actual byte duration is determined by the serial baud rate and considers also the start, end and parity bits of a serial message. It defines the time it takes to effectively send a single byte of data. A table with the most common baud rates and the corresponding actual byte durations can be found [here](https://lucidar.me/en/serialib/most-used-baud-rates-table/).
 
@@ -38,3 +40,7 @@ One might as well only test the communication with the HC-06 given the specified
 The Arduino is not capable of communicating at higher baud rates than 115200 via serial port. If the HC-06 module's serial interface has been configured to a higher baud rate, resetting that setting requires a different approach. [This sketch](https://github.com/robin-mueller/minseg/blob/master/tools/hc06_baudrate_reset/hc06_baudrate_reset.ino) was created using [this](https://tools.krum.com.ar/save_your_hc-06) website. An according guide of how to recover the HC-06 module can be found [here](https://www.instructables.com/id/Recover-Misconfigured-HC-06-Bluetooth-Module). Using the in the article suggested approach sends the reset command using assembly language instead of the Serial API. However, that requires one to know at which baud rate the HC-06 is currently communicating. If that is unknown, one has to iterate and try every baud rate setting and test for a successful reset afterwards. 
 
 # Communication Protocol
+<div align="center">
+  <img src="https://github.com/robin-mueller/minseg/assets/83639955/19d9eedd-9674-4f65-bfc1-f3636934ec5b" width="40%">
+</div>
+
