@@ -41,6 +41,6 @@ The Arduino is not capable of communicating at higher baud rates than 115200 via
 
 # Communication Protocol
 <div align="center">
-  <img src="https://github.com/robin-mueller/minseg/assets/83639955/19d9eedd-9674-4f65-bfc1-f3636934ec5b" width="40%">
+  <img src="https://github.com/robin-mueller/minseg/assets/83639955/19d9eedd-9674-4f65-bfc1-f3636934ec5b" width="50%">
 </div>
 
