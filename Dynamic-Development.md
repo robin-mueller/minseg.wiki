@@ -3,14 +3,26 @@ This page illuminates the fundamental design idea that was incorporated into the
 # Flexible Communication Interface
 It was clear from the beginning that it is desirable to allow the system to change its behaviour during runtime without having to reprogram the Arduino when a bunch of parameters had to be changed. Moreover, a single controller implementation should handle parameters that are subject to change thus allowing for different system configurations to be achieved dynamically. To achieve this, parameters were needed to be included in the data that is received by the Arduino. Furthermore, this would require the communication interface to be changed as frequently as the controller implementation changes. Actually, the interfaces of both directions of communication have to be flexibly adjustable since also the information necessary to successfully comprehend the calculations, debug problems and monitor the real-time system is likely to change on every development iteration of the controller algorithm.
 
-Therefore, a workflow was created that enabled the developer to define the communication interface in a text file according to the human readable JSON-format.
-- Describe the structure of the file
+Therefore, a workflow was created that enabled the developer to define the communication interface in a text file according to the human readable JSON-format. The structure of the file looks like this:
+```json
+{
+  "FROM_DEVICE": {
+    "Name": "ValueType",
+    "Nested": {}
+  },
+  "TO_DEVICE": {
+    "Name": "ValueType",
+    "Nested": {}
+  }
+}
+```
+The names `FROM_DEVICE` and `TO_DEVICE` have to be defined for compatibility. They separate the interface definition of the data sent respectively received by the Arduino. The data is structured using name-value pairs and can be nested arbitrarily. When defining a variable, one must specify its type. The variable type can be any primitive C++ type or a char array. The variable type is specified just as a variable would be declared in C++. For example `double`, `uint32_t` or `char[128]` works fine. The compatible types are limited by the considerations in the [C++ code generation algorithm](https://github.com/robin-mueller/minseg/blob/master/controller/src/communication/generate.ps1) and the [definition of the corresponding Python type](https://github.com/robin-mueller/minseg/blob/master/gui/application/communication/interface.py#L55-L69). 
 
 ## Access the Interface on the Arduino
-- Explain the need to execute the cpp interface generation script
+The [C++ code generation algorithm](https://github.com/robin-mueller/minseg/blob/master/controller/src/communication/generate.ps1) generates the interface [header](https://github.com/robin-mueller/minseg/blob/master/controller/src/communication/interface.hpp) and [implementation](https://github.com/robin-mueller/minseg/blob/master/controller/src/communication/interface.cpp) to be used when programming the Arduino. This functionality simply allows for de-/serializing data from/to a [JsonDocument](https://arduinojson.org/v6/api/jsondocument/) object. Using this API, the programmer is able to rely on the native C++ struct mechanisms when handling data. Furthermore, this allows to detect assignment or naming errors during compile time, since the interface is translated to a statically evaluated struct. The [ArduinoJson](https://arduinojson.org) project offers functionalities for dynamically assigning or reading data, but it is not recommended to do so. Moreover, the described approach makes the embedded programming more robust regarding human error and easier to debug.
 
 ## Access the Interface in the GUI
-- Explain the dynamic API generation
+The user interface is written in Python which is a dynamically interpreted programming language. Therefore, the interface can be accessed using dynamically evaluated objects of a class called [`DataInterface`](https://github.com/robin-mueller/minseg/blob/master/gui/application/communication/interface.py#L125). The program raises exceptions during runtime if incompatibilities are detected. These interface objects are dict-like objects and extend the functionalities of built in python dictionaries.
 
 # Dynamic Visualization
 
