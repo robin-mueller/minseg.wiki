@@ -2,4 +2,8 @@
 
 # Why use Python for GUI Development
 
-# Realtime Plotting
+# Realtime Data Evaluation
+
+## Plotting
+
+## Event Handling
