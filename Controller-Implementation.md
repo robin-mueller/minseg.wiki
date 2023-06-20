@@ -69,7 +69,66 @@ The introduction of a secondary buffer is adding unnecessary complexity but allo
 ## Transmitting Data
 To transmit data it is necessary to create a data packet containing the information and move this packet to the transmit buffer. Again, a secondary buffer is used since the built in buffer would be too small to fit the typical message size. This task is completed by calling `comm.enqueue_for_transmit(const JsonDocument &tx_doc)`. This function takes a [JsonDocument](https://arduinojson.org/v6/api/jsondocument/) object that contains the relevant data. The transmit interface object `tx_data` implements a convenience function `comm.tx_data.to_doc()` for this purpose. Once the transmit buffer is populated with data, `comm.async_transmit()` should be called to move the data from the independent software buffer to the built in buffer. A concurrent process on the Arduino sends the information stored in that buffer byte by byte via the serial interface. Because of the limited size of the built in buffer, the data in the secondary transmit buffer cannot be published entirely in a single iteration. Instead, `comm.async_transmit()` only populates the space available in the built in buffer and then returns. So it is recommended to call this function as frequently as possible. The programmer is able to keep track of the transmission progress by checking its return value which is the number of bytes that have not yet been transmitted.
 
-# Control code
+# Control Algorithm
+The core purpose of the `loop` function is to set the necessary motor voltage to stabilize the robot. The control algorithm is executed periodically based on the configured sample rate. This is achieved using the following implementation.
+
+```cpp
+static uint32_t control_cycle_start_us = micros();
+if (millis() > control_cycle_start_us * 1e-3 + comm.rx_data.parameters.variable.General.h_ms) {
+  control_cycle_start_us = micros();
+
+  // Execute control algorithm
+}
+```
+
+Here, the sample rate is can be interpreted as a minimum delay time between the previous and the next computation cycle. Other delays caused by long running code before or after this scope may cause the time between two control cycles to grow past the sample rate. Therefore, these secondary delays should be minimized to assure sufficient accuracy of the discretized control and state space model.
+
+Initially, the sensor values are read and saved to the transmit data interface and the aliases `y1`, `y2` and `y3` referring to the components of the system output vector are created. The wheel speed cannot be measured directly thus calling `wheel_angle_rad.derivative()` simply refers to a digital sensor which infers the value using the backwards Euler approximation. This value is not used in the control algorithm but rather for debugging purposes.
+
+```cpp
+comm.tx_data.sensor.wheel.angle_rad = wheel_angle_rad();
+comm.tx_data.sensor.wheel.angle_deriv_rad_s = wheel_angle_rad.derivative();
+comm.tx_data.sensor.tilt.angle_rad = mpu.tilt_angle_from_acc_rad();
+comm.tx_data.sensor.tilt.vel_rad_s = mpu.tilt_vel_rad_s();
+
+double &y1 = comm.tx_data.sensor.tilt.vel_rad_s;
+double &y2 = comm.tx_data.sensor.tilt.angle_rad;
+double &y3 = comm.tx_data.sensor.wheel.angle_rad;
+```
+
+After the system measurements have been acquired, the correction step of the state observer is due. The corrected system states are stored using the variables `x1_corr`, `x2_corr`, `x3_corr` and `x4_corr` while the predicted system states are captured in `x1`, `x2`, `x3` and `x4`. The latter are initialized with 0. The corrected system states are understood as the final result for the state estimation and are later used for calculating the feedback control signal.
+
+```cpp
+correct_state_estimation(x1_corr, x2_corr, x3_corr, x4_corr, x1, x2, x3, x4, y1, y2, y3);
+```
+
+Moving forward, since feedforward model is used for following setpoint changes, the feedforward control signal `u_ff` has to be calculated next. The setpoint value `r` is expressed as a wheel angle setpoint in radians for further calculations.
+The feedforward model states `x_m1`, `x_m2`, `x_m3` and `x_m4` are also zero-initialized.
+
+```cpp
+double r = -comm.rx_data.pos_setpoint_mm * WHEEL_MM_TO_RAD;  // Wheel angle setpoint in rad
+calculate_feedforward_control_signal(u_ff, x_m1, x_m2, x_m3, x_m4, r);
+```
+
+Now, the feedback control signal `u` can be calculated using the balancing component `u_bal` which depends on the estimated states `x1_corr`, `x2_corr` and `x3_corr`, the positioning component `u_pos` which depends on the wheel angle `x4_corr` and the integral state `xi` as well as using the feedforward control signal `u_ff` computed earlier. It is worth noting that the tilt angle offset is incorporated by adjusting the feedforward model state `x_m2` according to the system coordinates. The motor voltage is set by calling `write_motor_voltage(double volt, double saturation, uint8_t decimals)`. The motor voltage is saturated by +/- 9 volts and the mapping to the 8 bit value required when using digital to analog conversion is executed using two decimal places.
+
+```cpp
+double x_m2_with_offset = x_m2 + comm.rx_data.parameters.variable.General.alpha_off;  // Account for the configured tilt angle offset
+calculate_feedback_control_signal(u_bal, u_pos, x1_corr, x2_corr, x3_corr, x4_corr, xi, x_m1, x_m2_with_offset, x_m3, x_m4);
+if (comm.rx_data.control_state) {
+  u = u_bal + u_pos + u_ff;
+}
+int16_t motor_val = write_motor_voltage(u, 9, 2);
+```
+
+Finally, the prediction step of the state estimation and the feedforward model calculation is executed as a last step. Furthermore, the integral state is updated here as well.
+
+```cpp
+predict_state_estimation(x1, x2, x3, x4, u, y1, y2, y3);
+predict_feedforward_model_state(x_m1, x_m2, x_m3, x_m4, u_ff);
+predict_integral_action_state(xi, x4_corr, comm.rx_data.parameters.inferred.ff.Kc == (double)0 ? r : x_m4);  // If feedforward is defined (Kc != 0) use x_m4 as the setpoint instead
+
+```
 
 # Performance
  
