@@ -131,4 +131,10 @@ predict_integral_action_state(xi, x4_corr, comm.rx_data.parameters.inferred.ff.K
 ```
 
 # Performance
- 
+The control algorithm's performance is evaluated by considering the minimum duration of a single program cycle. The minimum cycle time acts as a lower bound to the control sample time. The figure below shows a plot of the cycle time while the controller is operational thus stabilizing the MinSeg.
+
+<div align="center">
+  <img src="https://github.com/robin-mueller/minseg/assets/83639955/833df647-4ccd-45ce-939d-e69d02a0257e" width="40%">
+</div>
+
+It is observable that the typical minimum cycle time is averaging around 7 milliseconds. However, a big increase in cycle time to 55 milliseconds is visible at about 27 seconds. This spike is caused by interpreting received data that has been sent in order to change the algorithm's parameters. This operation takes significantly more time than executing the control algorithm itself. Fortunately, after having interpreted the data, the cycle time drops back to the lower default. Experiments have also shown that this disturbance doesn't cause the robot to fall over since this event occurs rather rarely so its negative effect for the controller's performance is minor. Running the control algorithm is thus possible with a maximum frequency around 100 Hz.
